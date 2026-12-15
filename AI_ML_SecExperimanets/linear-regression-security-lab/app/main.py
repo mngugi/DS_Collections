@@ -102,11 +102,30 @@ def health():
     dependencies=[Depends(require_api_key), Depends(enforce_rate_limit)],
 )
 def predict(payload: PredictionRequest):
-    prediction = float(model.predict(np.array([[payload.hours]], dtype=float))[0])
-    logger.info("prediction_completed input_hours=%s", payload.hours)
+
+    # Model-domain validation
+    if not 1 <= payload.hours <= 8:
+        logger.warning(
+            "out_of_training_domain input_hours=%s",
+            payload.hours
+        )
+
+        raise HTTPException(
+            status_code=422,
+            detail="Input outside the model training domain (1-8 hours)"
+        )
+
+    prediction = float(
+        model.predict(np.array([[payload.hours]], dtype=float))[0]
+    )
+
+    logger.info(
+        "prediction_completed input_hours=%s",
+        payload.hours
+    )
 
     return PredictionResponse(
         input_hours=payload.hours,
         predicted_marks=round(prediction, 2),
-        model="LinearRegression",
+        model="LinearRegression"
     )
